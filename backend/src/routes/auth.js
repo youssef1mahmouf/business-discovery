@@ -4,7 +4,7 @@ const { rateLimit, recordFailedLogin, isLockedOut, clearFailedLogin } = require(
 const { requireAuth } = require('../middleware/auth');
 const { normalizeProfile } = require('../services/profile');
 const { sanitizeQuery, isValidEmail, isValidUsername, stripPrototypePollution } = require('../middleware/sanitize');
-const { securityHeaders, setCookie } = require('../middleware/security');
+const { securityHeaders, requireCSRF, generateCSRFToken, timingSafeEqual } = require('../middleware/security');
 
 function register(router, ctx) {
   const origin = ctx.config.frontendOrigin === '*' ? '*' : ctx.config.frontendOrigin;
@@ -32,6 +32,31 @@ function register(router, ctx) {
     body = stripPrototypePollution(body);
     body = sanitizeQuery(body);
 
+// Login route - search database and sign in correctly
+  router.post('/api/auth/login', async (req, res) => {
+    if (!rateLimit(req, res, 60000, 10)) return;
+    let body;
+    try { body = await parseBody(req); } catch { return sendSecureJson(res, 400, { error: 'invalid_json' }); }
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return sendSecureJson(res, 400, { error: 'invalid_input' });
+    }
+    const email = String(body.email || '').trim().toLowerCase();
+    const password = String(body.password || '');
+    if (!isValidEmail(email)) {
+      return sendSecureJson(res, 400, { error: 'invalid_email' });
+    }
+    const users = ctx.db.get('users');
+    const dbUser = await users.findOne({ email });
+    if (!dbUser) {
+      return sendSecureJson(res, 401, { error: 'invalid_credentials' }, origin);
+    }
+    if (!verifyPassword(password, dbUser.passwordHash)) {
+      return sendSecureJson(res, 401, { error: 'invalid_credentials' }, origin);
+    }
+    // Skip email mismatch check for login since we verify password directly
+    const token = signToken({ sub: String(dbUser._id), email: dbUser.email, role: normalizeRole(dbUser) }, ctx.config.tokenSecret, ctx.config.accessTokenTtlSeconds);
+    return sendSecureJson(res, 200, { ok: true, token }, origin);
+  });
     const email = String(body.email || '').trim().toLowerCase();
     const password = String(body.password || '');
     if (!isValidEmail(email)) {

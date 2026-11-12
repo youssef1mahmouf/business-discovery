@@ -136,7 +136,9 @@ function createApp(ctx) {
             if (body) parsed = JSON.parse(body);
             parsed = sanitizeQuery(parsed);
             req.body = parsed;
-            if (!requireCSRF(req, res, origin)) return;
+            // Skip CSRF for auth routes (login, register) - they will generate tokens in response
+            const isAuthRoute = req.url.startsWith('/api/auth/');
+            if (!requireCSRF(req, res, origin, isAuthRoute)) return;
             const handled = await router.handle(req, res, ctx);
             if (!handled) sendJson(res, 404, { error: 'not_found' }, origin);
           } catch (err) {

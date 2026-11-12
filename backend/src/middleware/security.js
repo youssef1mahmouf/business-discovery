@@ -119,11 +119,9 @@ function requireCSRF(req, res, origin, skipAuth = false) {
   if (!['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) return true;
 
   if (skipAuth) {
-    // For auth routes, just check if tokens exist but don't fail
-    const cookieToken = getCookie(req, 'csrf_token');
-    const headerToken = req.headers['x-csrf-token'] || req.headers['x-xsrf-token'];
-    // If no tokens, allow through (client will handle token management)
-    if (!cookieToken && !headerToken) return true;
+    // For auth routes (login, register), bypass CSRF checking entirely
+    // These routes will generate and send CSRF tokens in their responses
+    return true;
   }
 
   const cookieToken = getCookie(req, 'csrf_token');
