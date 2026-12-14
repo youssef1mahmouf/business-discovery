@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>المتجر | Business Discovery</title>
   <link rel="stylesheet" href="assets/css/main.css">
+  <!-- PayPal SDK - add this once per page in <head> -->
+  <script src="https://www.paypal.com/sdk/js?client-id=BAAeFJQiq4uLQjsVal8xlBBh-ghsTJBnOT79m0D6kTxR7ur8P1Uy1eh9Pl9jTGtFjCuKQwQEVGFhP7ZrGc&components=hosted-buttons&disable-funding=venmo&currency=USD"></script>
 </head>
 <body>
 <main class="container" style="max-width:900px">
@@ -117,6 +119,19 @@
         button.type = 'button';
         button.addEventListener('click', () => showCheckout(product));
         card.append(quantity, button);
+        // Part 2: PayPal Hosted Buttons - add container for each product
+        const paypalContainer = document.createElement('div');
+        paypalContainer.id = 'paypal-container-' + product.id;
+        paypalContainer.style.marginTop = '16px';
+        card.appendChild(paypalContainer);
+        card.append(document.createElement('hr'));
+        const paypalScript = document.createElement('script');
+        paypalScript.textContent = `
+          paypal.HostedButtons({
+            hostedButtonId: "WMNBDNDQ3MU4Q",
+          }).render("#paypal-container-${product.id}`)
+        `;
+        card.appendChild(paypalScript);
         productsHost.appendChild(card);
       });
     } catch (error) {
@@ -127,5 +142,12 @@
 
   loadShop();
 </script>
+  <!-- Part 2: PayPal Hosted Buttons -->
+  <div id="paypal-container-paypal"></div>
+  <script>
+    paypal.HostedButtons({
+      hostedButtonId: "WMNBDNDQ3MU4Q",
+    }).render("#paypal-container-paypal")
+  </script>
 </body>
 </html>
